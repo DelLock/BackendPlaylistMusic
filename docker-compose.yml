@@ -5,7 +5,8 @@ services:
   backend:
     build: .
     env_file:
-      - path: .env
+      - .env.example           # значения по умолчанию, работают на чистой машине без .env
+      - path: .env             # ваши настройки (если файл есть) переопределяют значения выше
         required: false
     environment:
       # Эти значения важнее .env: внутри compose сервисы находят друг друга по имени

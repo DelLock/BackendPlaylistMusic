@@ -12,7 +12,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements-dev.txt
-      - run: pytest -v
+      - run: python -m pytest -v
 
   build:
     runs-on: ubuntu-latest

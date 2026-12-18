@@ -1,4 +1,8 @@
 import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # Настройки для тестов задаём до импорта приложения: база во временном файле, без Redis
 os.environ["DATABASE_URL"] = "sqlite:///./test_api.db"
