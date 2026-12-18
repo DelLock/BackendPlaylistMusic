@@ -1,0 +1,64 @@
+# Всё поднимается одной командой: docker compose up --build
+# Перед первым запуском: скопировать .env.example в .env
+
+services:
+  backend:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Эти значения важнее .env: внутри compose сервисы находят друг друга по имени
+      DATABASE_URL: sqlite:////data/app.db
+      REDIS_URL: redis://redis:6379/0
+      REPORTS_URL: http://reports:8001
+    volumes:
+      - db_data:/data          # база лежит в именованном томе и переживает down и up
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+      - reports
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  # Второй сервис: собирает текстовый отчёт по плейлисту. Бэкенд ходит к нему по HTTP.
+  reports:
+    build: ./reports
+    expose:
+      - "8001"
+    restart: unless-stopped
+
+  # Redis: кэш статистики и канал событий
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  # Получатель событий из Redis, пишет каждое событие в лог
+  notifier:
+    build: ./notifier
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # Единая точка входа: на / страница, на /api, /auth, /health бэкенд
+  proxy:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db_data:
